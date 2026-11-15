@@ -1,0 +1,9 @@
+[Match]
+Name=wlan_light_wifi
+
+[Link]
+RequiredForOnline=no
+
+[Network]
+Address=192.168.5.1/24
+ConfigureWithoutCarrier=yes

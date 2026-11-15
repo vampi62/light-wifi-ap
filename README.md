@@ -25,22 +25,18 @@ cat /sys/class/net/wlan0/address
 ```
 
 create the `.link` file and set the MAC address of the dongle in it (`<wlan-mac-address>` is the address found above, NOT the one of `eth0`)
+use the command below to copy the appropriate `.link` file to the systemd network directory.
 ```sh
+# choose the appropriate version based on whether you want DHCP or not
 sudo cp /opt/light-wifi-ap/withDHCP/systemd/network/10-light-wifi-interface.link /etc/systemd/network/
+sudo cp /opt/light-wifi-ap/withDHCP/systemd/network/20-light-wifi-interface.link /etc/systemd/network/
 # or withoutDHCP/systemd/network/ if you use the version without DHCP, the file is the same
+sudo cp /opt/light-wifi-ap/withoutDHCP/10-light-wifi-interface.link /etc/systemd/network/
+
+
+# replace the MAC address placeholder with the actual MAC address of the wlan interface used by the hotspot
 sudo sed -i 's/AA:BB:CC:DD:EE:FF/<wlan-mac-address>/' /etc/systemd/network/10-light-wifi-interface.link
 ```
-
-the file `/etc/systemd/network/10-light-wifi-interface.link` must look like this (with the MAC of your dongle)
-
-```ini
-[Match]
-MACAddress=AA:BB:CC:DD:EE:FF
-
-[Link]
-Name=wlan_light_wifi
-```
-this file is handled by udev, so it works on Debian 12 and below and on Debian 13 and above. The interface is renamed at the next reboot (the reboot at the end of each section), after that `ip link show wlan_light_wifi` must show the interface.
 
 in the rest of this document `wlan_light_wifi` is the interface used by the hotspot.
 
@@ -65,6 +61,8 @@ interface wlan_light_wifi # interface used by the hotspot
 
 Debian 13 uses NetworkManager instead of dhcpcd, so `/etc/dhcpcd.conf` is ignored: without the following steps `wlan_light_wifi` has no ip address, dnsmasq cannot answer the DHCP requests and the clients disconnect after a few seconds.
 
+disable the DHCP client on the wlan interface used by the hotspot
+
 tell NetworkManager to ignore the wlan interface used by the hotspot
 ```sh
 sudo tee /etc/NetworkManager/conf.d/99-unmanaged-wlan_light_wifi.conf <<'EOF'
@@ -75,23 +73,9 @@ EOF
 
 set the static ip with systemd-networkd
 ```sh
-sudo tee /etc/systemd/network/20-wlan_light_wifi.network <<'EOF'
-[Match]
-Name=wlan_light_wifi
-
-[Network]
-Address=192.168.5.1/24
-ConfigureWithoutCarrier=yes
-EOF
 sudo systemctl enable systemd-networkd
 sudo systemctl restart systemd-networkd
 sudo systemctl restart NetworkManager
-```
-
-check that the interface has its ip and is not managed by NetworkManager
-```sh
-ip -4 addr show wlan_light_wifi # must show 192.168.5.1/24
-nmcli dev status                # wlan_light_wifi must be "unmanaged"
 ```
 
 #### Common steps for both Debian 12 and below and Debian 13 and above
@@ -187,6 +171,13 @@ sudo tee /etc/NetworkManager/conf.d/99-unmanaged-wlan_light_wifi.conf <<'EOF'
 [keyfile]
 unmanaged-devices=interface-name:wlan_light_wifi
 EOF
+```
+
+set the static ip with systemd-networkd
+```sh
+sudo systemctl enable systemd-networkd
+sudo systemctl restart systemd-networkd
+sudo systemctl restart NetworkManager
 ```
 
 #### Common steps for both Debian 12 and below and Debian 13 and above
