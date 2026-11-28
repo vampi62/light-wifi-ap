@@ -75,6 +75,7 @@ set the static ip with systemd-networkd
 ```sh
 sudo systemctl enable systemd-networkd
 sudo systemctl restart systemd-networkd
+sudo systemctl disable systemd-networkd-wait-online.service
 sudo systemctl restart NetworkManager
 ```
 
@@ -177,6 +178,7 @@ set the static ip with systemd-networkd
 ```sh
 sudo systemctl enable systemd-networkd
 sudo systemctl restart systemd-networkd
+sudo systemctl disable systemd-networkd-wait-online.service
 sudo systemctl restart NetworkManager
 ```
 
